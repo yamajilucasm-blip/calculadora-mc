@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#16191c">
+<title>Calculadora de MC — Frete Graneleiro 9 Eixos</title>
+<meta name="claude:search" content="Calculadora de margem de contribuição para frete de caminhão graneleiro de 9 eixos com 48 toneladas, com frete casado de até 4 viagens. O usuário informa preço por tonelada, distância por km, endereço ou cidade, diesel, consumo e pedágio estimado pela rota, e recebe faturamento, custos, MC em reais e porcentagem e um veredito colorido de aceitar ou recusar. Interface de painel em cinza aço, pensada para celular.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#fff,#1f2327);--ink:light-dark(#0d0f11,#eef1f3);
+--mute:light-dark(#56606a,#9aa4ad);--line:light-dark(#c3cad1,#2f353b);--field:light-dark(#f3f5f7,#121518);
+--red:#e8251a;--ok:#12a150;--warn:#e9b000;--bad:#e8251a;--dark:#16191c;--sel:light-dark(#16191c,#eef1f3);--selink:light-dark(#fff,#16191c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3,.num{font-family:"Inter Tight",Inter,system-ui,sans-serif}
+header{background:var(--dark);color:#fff;padding:18px 16px 16px}
+header .in{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;justify-content:space-between}
+h1{margin:0;font-size:clamp(22px,5vw,34px);line-height:1.05;font-weight:800}
+header p{margin:0;color:#aeb7bf;font-size:14px}
+header b{color:#fff}
+main{max-width:1240px;margin:0 auto;padding:16px;display:grid;gap:16px}
+.col{display:grid;gap:16px}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:start}#res{position:sticky;top:16px}body{padding-bottom:0}#bar{display:none!important}}
+section{background:var(--panel);border-radius:14px;padding:18px 16px}
+h2{margin:0 0 14px;font-size:18px;font-weight:700}
+.trip h3{margin:0;font-size:20px;font-weight:800}
+.th{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px}
+.rm{font:600 14px Inter,sans-serif;min-height:44px;padding:0 14px;border:2px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);cursor:pointer}
+.f{margin-bottom:18px}.f:last-child{margin-bottom:0}
+label,.lb{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+.hint{font-size:13px;color:var(--mute);margin-top:5px}
+.box{display:flex;align-items:center;background:var(--field);border:2px solid var(--line);border-radius:10px;overflow:hidden}
+.box:focus-within{border-color:var(--ink)}
+.box span{padding:0 12px;color:var(--mute);font-weight:600;font-size:15px;white-space:nowrap}
+input,select{font:inherit;font-size:18px;color:var(--ink);background:transparent;border:0;outline:0;width:100%;min-height:50px;padding:0 12px}
+.box input.n{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;font-size:20px}
+select{appearance:none;background:var(--field);border:2px solid var(--line);border-radius:10px;font-size:16px;text-align:center}
+select:focus{border-color:var(--ink)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--field);border:2px solid var(--line);border-radius:12px;padding:4px}
+.seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.seg button{font:600 15px Inter,sans-serif;min-height:44px;border:0;border-radius:8px;background:transparent;color:var(--ink);cursor:pointer;padding:4px 6px}
+.seg button[aria-pressed=true]{background:var(--sel);color:var(--selink)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.pane{margin-top:12px;display:grid;gap:10px}
+.pane[hidden]{display:none}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:8px}
+.act{font:700 16px "Inter Tight",Inter,sans-serif;min-height:48px;border:0;border-radius:10px;background:var(--red);color:#fff;cursor:pointer;width:100%;padding:0 14px}
+.act.sm{width:auto;flex:none;min-height:50px}
+.act.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.act:disabled{opacity:.6;cursor:wait}
+.inl{display:flex;gap:8px}.inl .box{flex:1}
+.msg{font-size:14px;border-radius:10px;padding:10px 12px;margin-top:10px}
+.msg:empty{display:none}
+.msg.err{background:#fde3e1;color:#8a130c}
+.msg.okm{background:light-dark(#e3f5ea,#123222);color:light-dark(#0b5e2e,#8fe0b0)}
+.msg.inf{background:var(--field);color:var(--mute)}
+.fix{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--field);border:2px dashed var(--line);border-radius:10px;padding:12px;font-weight:600}
+.fix b{font:800 20px "Inter Tight",sans-serif}
+.kmnow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:2px solid var(--line);padding-top:10px;margin-top:12px;font-size:14px;color:var(--mute)}
+.kmnow b{font:800 22px "Inter Tight",sans-serif;color:var(--ink)}
+.pinfo{font-size:13px;color:var(--mute);margin-top:6px}
+.pinfo details{margin-top:4px}.pinfo summary{cursor:pointer}
+.pinfo ul{margin:4px 0 0;padding-left:18px}
+#add{font:700 17px "Inter Tight",Inter,sans-serif;min-height:56px;border:2px dashed var(--mute);border-radius:14px;background:transparent;color:var(--ink);cursor:pointer;width:100%}
+#add:disabled{opacity:.45;cursor:default}
+#verd{border-radius:14px;padding:22px 18px;color:#fff;background:#59636c;transition:background .2s}
+#verd.g{background:var(--ok)}#verd.y{background:var(--warn);color:#1a1400}#verd.r{background:var(--bad)}
+#verd .k{font-size:14px;font-weight:600;opacity:.9;margin:0 0 6px}
+#verd .t{font:800 clamp(24px,6vw,40px)/1.05 "Inter Tight",sans-serif;margin:0}
+#verd .p{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;margin-top:14px}
+#verd .p b{font:800 clamp(44px,12vw,72px)/1 "Inter Tight",sans-serif;letter-spacing:-.02em}
+#verd .p span{font:700 clamp(20px,5vw,28px) "Inter Tight",sans-serif;opacity:.95}
+#verd small{display:block;margin-top:8px;font-size:14px;opacity:.9}
+.lines{margin-top:16px}
+.ln{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:11px 0;border-bottom:1px solid var(--line)}
+.ln div{font-weight:600}
+.ln small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.ln .num{font-weight:700;font-size:18px;white-space:nowrap;text-align:end}
+.ln.minus .num::before{content:"− ";color:var(--mute)}
+.ln.tot{border-bottom:0;border-top:3px solid var(--ink);margin-top:2px}
+.ln.tot div,.ln.tot .num{font-size:21px;font-weight:800}
+.meter{margin-top:14px}
+.meter .tr{position:relative;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--bad) 0 50%,var(--warn) 50% 66.67%,var(--ok) 66.67%)}
+.meter .mk{position:absolute;top:-5px;width:4px;height:24px;background:var(--ink);border-radius:2px;transform:translateX(-2px);transition:left .2s}
+.meter .sc{position:relative;height:18px;font-size:12px;color:var(--mute);margin-top:4px}
+.meter .sc span{position:absolute;transform:translateX(-50%)}
+.meter .sc span:first-child{transform:none}.meter .sc span:last-child{transform:translateX(-100%)}
+#per{margin-top:18px}
+#per[hidden]{display:none}
+#per h3{margin:0 0 8px;font-size:16px}
+.tr2{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.tr2 .num{font-weight:700;text-align:end;white-space:nowrap}
+.tag{font:800 13px "Inter Tight",sans-serif;padding:3px 8px;border-radius:6px;color:#fff;background:#59636c;text-align:center;min-width:58px}
+.tag.g{background:var(--ok)}.tag.y{background:var(--warn);color:#1a1400}.tag.r{background:var(--bad)}
+.tr2 small{color:var(--mute);font-size:13px;display:block}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#59636c;color:#fff;font:800 17px "Inter Tight",sans-serif;z-index:5;border:0;width:100%;cursor:pointer;text-align:start}
+#bar.g{background:var(--ok)}#bar.y{background:var(--warn);color:#1a1400}#bar.r{background:var(--bad)}
+#bar b{font-size:26px}
+footer{max-width:1240px;margin:0 auto;padding:0 16px 24px;font-size:13px;color:var(--mute)}
+footer a{color:inherit}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1>Calculadora de MC</h1>
+  <p>Frete graneleiro · <b>9 eixos</b> · <b>48 t</b> de carga</p>
+</div></header>
+
+<main>
+<div class="col">
+  <div class="col" id="trips"></div>
+  <button type="button" id="add">+ Adicionar viagem (frete casado)</button>
+
+  <section aria-labelledby="h-cus">
+    <h2 id="h-cus">Custos do caminhão</h2>
+    <div class="f">
+      <label for="diesel">Preço do diesel</label>
+      <div class="box"><span>R$</span><input class="n" id="diesel" inputmode="decimal" autocomplete="off" placeholder="0,00"><span>/ l</span></div>
+      <div class="hint">Fica salvo neste aparelho</div>
+    </div>
+    <div class="f">
+      <span class="lb" id="lb-cons">Consumo médio</span>
+      <div class="seg two" role="group" aria-labelledby="lb-cons" id="cons">
+        <button type="button" data-c="1.8" aria-pressed="true">1,8 km/l</button>
+        <button type="button" data-c="2.0" aria-pressed="false">2,0 km/l</button>
+      </div>
+    </div>
+    <div class="f">
+      <span class="lb">Comissão</span>
+      <div class="fix">Fixa sobre o faturamento bruto <b>12%</b></div>
+    </div>
+    <div class="f">
+      <label for="tarifa">Tarifa média de pedágio por eixo</label>
+      <div class="box"><span>R$</span><input class="n" id="tarifa" inputmode="decimal" autocomplete="off" placeholder="10,00"><span>/ eixo</span></div>
+      <div class="hint">Usada na estimativa automática: praças na rota × 9 eixos × tarifa. Ajuste pela média das praças que você costuma pagar.</div>
+    </div>
+  </section>
+</div>
+
+<section id="res" aria-labelledby="h-res">
+  <h2 id="h-res">Resultado</h2>
+  <div id="verd" aria-live="polite">
+    <p class="k" id="vk">Frete simples</p>
+    <p class="t" id="vt">Preencha frete e distância</p>
+    <div class="p"><b id="vp">—</b><span id="vr"></span></div>
+    <small id="vs"></small>
+  </div>
+  <div class="meter" aria-hidden="true">
+    <div class="tr"><div class="mk" id="mk" style="left:0"></div></div>
+    <div class="sc"><span style="left:0">0%</span><span style="left:50%">30%</span><span style="left:66.67%">40%</span><span style="left:100%">60%+</span></div>
+  </div>
+  <div class="lines">
+    <div class="ln"><div>Faturamento bruto<small id="dFat"></small></div><span class="num" id="oFat">R$ 0,00</span></div>
+    <div class="ln minus"><div>Diesel<small id="dDie"></small></div><span class="num" id="oDie">R$ 0,00</span></div>
+    <div class="ln minus"><div>Comissão<small>12% do faturamento</small></div><span class="num" id="oCom">R$ 0,00</span></div>
+    <div class="ln minus"><div>Pedágio<small id="dPed"></small></div><span class="num" id="oPed">R$ 0,00</span></div>
+    <div class="ln tot"><div>MC</div><span class="num" id="oMc">R$ 0,00</span></div>
+  </div>
+  <div id="per" hidden>
+    <h3>Por viagem</h3>
+    <div id="perRows"></div>
+    <div class="hint">O diesel de cada viagem inclui o km vazio até a sua carga. O veredito acima vale para o conjunto.</div>
+  </div>
+</section>
+</main>
+
+<footer>Rotas e praças de pedágio: <a href="https://nominatim.openstreetmap.org" target="_blank" rel="noopener">Nominatim</a>, <a href="https://project-osrm.org" target="_blank" rel="noopener">OSRM</a> e <a href="https://overpass-api.de" target="_blank" rel="noopener">Overpass</a> · dados © colaboradores do OpenStreetMap. O pedágio é uma estimativa; confira as tarifas reais antes de fechar. Tudo é calculado no seu aparelho.</footer>
+
+<button type="button" id="bar" aria-label="Ver resultado"><span id="bt">Preencha frete e distância</span><b id="bp">—</b></button>
+
+<script>
+{
+const CAP=48, COM=0.12, EIXOS=9, MAXV=4;
+const UFS=['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
+const $=id=>document.getElementById(id);
+const brl=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+const n1=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1});
+const n2=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const R=v=>brl.format(v).replace(/ /g,' ');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const fmtIn=v=>String(Math.round(v*100)/100).replace('.',',');
+
+function num(s){
+  s=String(s||'').trim().replace(/\s|R\$/g,'');
+  if(!s)return 0;
+  if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');
+  const v=parseFloat(s);return isFinite(v)&&v>0?v:0;
+}
+const newTrip=()=>({preco:'',mode:'man',km:'',locA:'',locB:'',cA:'',uA:'MT',cB:'',uB:'SP',rkm:0,a:null,b:null,ped:'0',pedInfo:'',booths:[],vazio:''});
+
+/* ---- estado salvo ---- */
+let S={diesel:'',cons:1.8,tarifa:'10,00',trips:[newTrip()]};
+try{const j=JSON.parse(localStorage.getItem('mc9_state')||'null');
+  if(j&&Array.isArray(j.trips)&&j.trips.length){S={...S,...j};S.trips=j.trips.slice(0,MAXV).map(t=>({...newTrip(),...t}))}}catch(e){}
+const save=()=>{try{localStorage.setItem('mc9_state',JSON.stringify(S))}catch(e){}};
+const msgs=[];
+
+/* ---- render das viagens ---- */
+const opts=sel=>UFS.map(u=>`<option${u===sel?' selected':''}>${u}</option>`).join('');
+function tripHTML(t,i){
+  const one=S.trips.length===1;
+  return `<section class="trip" data-i="${i}" aria-label="Viagem ${i+1}">
+  <div class="th"><h3>${one?'Viagem':'Viagem '+(i+1)}</h3>${i>0?`<button type="button" class="rm" data-act="rm">Remover</button>`:''}</div>
+  ${i>0?`<div class="f"><label for="vz${i}">Km vazio até esta carga</label>
+    <div class="inl"><div class="box"><input class="n" id="vz${i}" data-k="vazio" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(t.vazio)}"><span>km</span></div>
+    <button type="button" class="act sm ghost" data-act="vazio">Calcular</button></div>
+    <div class="hint">Do descarregamento da viagem ${i} até o carregamento desta. Entra só no diesel.</div></div>`:''}
+  <div class="f">
+    <label for="pr${i}">Preço do frete</label>
+    <div class="box"><span>R$</span><input class="n" id="pr${i}" data-k="preco" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${esc(t.preco)}"><span>/ t</span></div>
+    <div class="hint">Faturamento = preço × 48 t</div>
+  </div>
+  <div class="f">
+    <span class="lb" id="lbk${i}">Distância (km a rodar)</span>
+    <div class="seg" role="group" aria-labelledby="lbk${i}">
+      ${[['man','Manual'],['loc','Localização'],['cid','Cidade']].map(([m,l])=>`<button type="button" data-act="mode" data-m="${m}" aria-pressed="${t.mode===m}">${l}</button>`).join('')}
+    </div>
+    <div class="pane" ${t.mode==='man'?'':'hidden'}>
+      <div class="box"><input class="n" id="km${i}" data-k="km" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Quilômetros rodados" value="${esc(t.km)}"><span>km</span></div>
+    </div>
+    <div class="pane" ${t.mode==='loc'?'':'hidden'}>
+      <div><label for="la${i}">Ponto de carga</label><div class="box"><input id="la${i}" data-k="locA" autocomplete="off" placeholder="Endereço ou -15.60, -56.10" value="${esc(t.locA)}"></div></div>
+      <div><label for="lb${i}">Ponto de descarga</label><div class="box"><input id="lb${i}" data-k="locB" autocomplete="off" placeholder="Endereço ou -23.96, -46.33" value="${esc(t.locB)}"></div></div>
+      <button type="button" class="act" data-act="route">Calcular rota e pedágio</button>
+    </div>
+    <div class="pane" ${t.mode==='cid'?'':'hidden'}>
+      <div><label for="ca${i}">Origem</label><div class="row2"><div class="box"><input id="ca${i}" data-k="cA" autocomplete="off" placeholder="Cidade" value="${esc(t.cA)}"></div><select data-k="uA" aria-label="UF de origem">${opts(t.uA)}</select></div></div>
+      <div><label for="cb${i}">Destino</label><div class="row2"><div class="box"><input id="cb${i}" data-k="cB" autocomplete="off" placeholder="Cidade" value="${esc(t.cB)}"></div><select data-k="uB" aria-label="UF de destino">${opts(t.uB)}</select></div></div>
+      <button type="button" class="act" data-act="route">Calcular rota e pedágio</button>
+    </div>
+    <div class="msg ${esc(msgs[i]?.c||'')}" role="status">${esc(msgs[i]?.t||'')}</div>
+    <div class="kmnow">Km usado no cálculo <b data-o="km">—</b></div>
+  </div>
+  <div class="f">
+    <label for="pd${i}">Pedágio</label>
+    <div class="inl"><div class="box"><span>R$</span><input class="n" id="pd${i}" data-k="ped" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${esc(t.ped)}"></div>
+    <button type="button" class="act sm ghost" data-act="toll">Estimar</button></div>
+    <div class="pinfo" data-o="pinfo"></div>
+  </div>
+</section>`;
+}
+function pinfoHTML(t){
+  if(!t.pedInfo)return t.mode==='man'?'Para estimar o pedágio automaticamente, calcule a rota por localização ou cidade.':'';
+  const list=t.booths&&t.booths.length?`<details><summary>Ver praças encontradas (${t.booths.length})</summary><ul>${t.booths.map(b=>`<li>${esc(b)}</li>`).join('')}</ul></details>`:'';
+  return esc(t.pedInfo)+list;
+}
+function render(){
+  $('trips').innerHTML=S.trips.map(tripHTML).join('');
+  S.trips.forEach((t,i)=>card(i).querySelector('[data-o=pinfo]').innerHTML=pinfoHTML(t));
+  $('add').disabled=S.trips.length>=MAXV;
+  $('add').textContent=S.trips.length>=MAXV?'Máximo de 4 viagens':'+ Adicionar viagem (frete casado)';
+  calc();
+}
+const card=i=>$('trips').querySelector(`[data-i="${i}"]`);
+function setMsg(i,t,c){msgs[i]={t,c};const e=card(i)?.querySelector('.msg');if(e){e.textContent=t;e.className='msg '+(t?c:'')}}
+function setPinfo(i){const e=card(i)?.querySelector('[data-o=pinfo]');if(e)e.innerHTML=pinfoHTML(S.trips[i])}
+
+/* ---- cálculo ---- */
+const kmOf=t=>t.mode==='man'?num(t.km):t.rkm;
+function verdict(p){return p>40?['g','FRETE IDEAL — ACEITAR','Margem acima de 40%']:p>=30?['y','FRETE OK — ACEITAR COM RESSALVA','Margem entre 30% e 40%']:['r','FRETE RUIM — NÃO ACEITAR','Margem abaixo de 30%']}
+function calc(){
+  const diesel=num(S.diesel), cons=S.cons;
+  let F=0,L=0,D=0,C=0,P=0,KM=0,VZ=0,ready=diesel>0;
+  const rows=S.trips.map((t,i)=>{
+    const preco=num(t.preco),km=kmOf(t),vz=i>0?num(t.vazio):0,ped=num(t.ped);
+    const fat=preco*CAP,lit=(km+vz)/cons,die=lit*diesel,com=fat*COM,mc=fat-die-com-ped;
+    if(!(preco>0&&km>0))ready=false;
+    F+=fat;L+=lit;D+=die;C+=com;P+=ped;KM+=km;VZ+=vz;
+    const e=card(i)?.querySelector('[data-o=km]');if(e)e.textContent=km>0?n1.format(km)+' km':'—';
+    return {preco,km,vz,fat,mc,pct:fat>0?mc/fat*100:0};
+  });
+  const MC=F-D-C-P, pct=F>0?MC/F*100:0, multi=S.trips.length>1;
+
+  $('oFat').textContent=R(F);
+  $('dFat').textContent=multi?`${S.trips.length} viagens × ${CAP} t`:`${R(rows[0].preco)}/t × ${CAP} t`;
+  $('oDie').textContent=R(D);
+  $('dDie').textContent=`${n1.format(KM)} km${VZ?` + ${n1.format(VZ)} km vazio`:''} ÷ ${n1.format(cons)} km/l = ${n2.format(L)} l × ${R(diesel)}`;
+  $('oCom').textContent=R(C);
+  $('oPed').textContent=R(P);
+  $('dPed').textContent=multi?'Soma das viagens':'';
+  $('oMc').textContent=R(MC);
+  $('vk').textContent=multi?`Frete casado · ${S.trips.length} viagens · ${n1.format(KM+VZ)} km no total`:'Frete simples';
+
+  let cls='',t,s;
+  if(!ready){
+    const falta=[];
+    if(rows.some(r=>!(r.preco>0)))falta.push('preço do frete');
+    if(rows.some(r=>!(r.km>0)))falta.push('distância');
+    if(!(diesel>0))falta.push('preço do diesel');
+    t='Preencha '+falta.join(', ');s='MC acima de 40% é ideal · 30 a 40% com ressalva · abaixo de 30% recusar';
+  }else [cls,t,s]=verdict(pct);
+  if(ready&&multi)s+=` no conjunto`;
+  const pTxt=ready?n1.format(pct)+'%':'—';
+  $('verd').className=cls;$('vt').textContent=t;$('vs').textContent=s;
+  $('vp').textContent=pTxt;$('vr').textContent=ready?R(MC):'';
+  $('bar').className=cls;$('bt').textContent=(multi?'Casado: ':'')+t;$('bp').textContent=pTxt;
+  $('mk').style.left=(ready?Math.max(0,Math.min(60,pct))/60*100:0)+'%';
+
+  $('per').hidden=!multi;
+  if(multi)$('perRows').innerHTML=rows.map((r,i)=>{
+    const ok=r.fat>0&&r.km>0,[c]=ok?verdict(r.pct):[''];
+    return `<div class="tr2"><div>Viagem ${i+1}<small>${n1.format(r.km)} km${r.vz?` + ${n1.format(r.vz)} vazio`:''} · fat. ${R(r.fat)}</small></div><span class="num">${R(r.mc)}</span><span class="tag ${c}">${ok?n1.format(r.pct)+'%':'—'}</span></div>`;
+  }).join('');
+  save();
+}
+
+/* ---- serviços: Nominatim, OSRM, Overpass ---- */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function req(url,opt={},ms=15000){
+  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),ms);
+  try{const r=await fetch(url,{...opt,signal:ctl.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}
+  finally{clearTimeout(to)}
+}
+function coord(s){
+  const m=String(s).trim().match(/^(-?\d{1,2}(?:[.,]\d+)?)\s*[,; ]\s*(-?\d{1,3}(?:[.,]\d+)?)$/);
+  if(!m)return null;
+  const lat=parseFloat(m[1].replace(',','.')),lon=parseFloat(m[2].replace(',','.'));
+  return Math.abs(lat)<=90&&Math.abs(lon)<=180?{lat,lon,name:`${lat}, ${lon}`}:null;
+}
+let lastNom=0;
+async function geocode(q,extra){
+  const c=coord(q);if(c)return c;
+  const wait=1100-(Date.now()-lastNom);if(wait>0)await sleep(wait); /* limite de 1 req/s do Nominatim */
+  lastNom=Date.now();
+  const d=await req('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=br&q='+encodeURIComponent(q)+(extra||''),{headers:{'Accept-Language':'pt-BR'}});
+  if(!Array.isArray(d)||!d.length){const e=new Error('notfound');e.q=q;throw e}
+  return {lat:+d[0].lat,lon:+d[0].lon,name:d[0].display_name};
+}
+async function route(a,b,geom){
+  const d=await req(`https://router.project-osrm.org/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=${geom?'full&geometries=geojson':'false'}`);
+  if(d.code!=='Ok'||!d.routes?.length)throw new Error('noroute');
+  return {km:d.routes[0].distance/1000,line:geom?d.routes[0].geometry.coordinates:null};
+}
+/* simplificação Douglas-Peucker em metros, para mandar o traçado ao Overpass */
+function simplify(pts,tol){
+  if(pts.length<3)return pts;
+  const k=111320,lat0=pts[0][1]*Math.PI/180,P=pts.map(([x,y])=>[x*k*Math.cos(lat0),y*k]);
+  const keep=new Uint8Array(pts.length);keep[0]=keep[pts.length-1]=1;
+  const st=[[0,pts.length-1]];
+  while(st.length){
+    const [s,e]=st.pop();let md=0,mi=-1;
+    const [ax,ay]=P[s],[bx,by]=P[e],dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;
+    for(let i=s+1;i<e;i++){
+      const [px,py]=P[i];let t=L2?((px-ax)*dx+(py-ay)*dy)/L2:0;t=Math.max(0,Math.min(1,t));
+      const d=Math.hypot(px-ax-t*dx,py-ay-t*dy);if(d>md){md=d;mi=i}
+    }
+    if(md>tol){keep[mi]=1;st.push([s,mi],[mi,e])}
+  }
+  return pts.filter((_,i)=>keep[i]);
+}
+const distM=(a,b)=>{const r=Math.PI/180,x=(b.lon-a.lon)*r*Math.cos((a.lat+b.lat)*r/2),y=(b.lat-a.lat)*r;return Math.hypot(x,y)*6371000};
+async function tollBooths(line){
+  let tol=25,s=simplify(line,tol);
+  while(s.length>1500){tol*=1.6;s=simplify(line,tol)}
+  const C=s.map(([lo,la])=>la.toFixed(5)+','+lo.toFixed(5)).join(','),rad=Math.round(60+tol);
+  const q=`[out:json][timeout:90];(node[barrier=toll_booth](around:${rad},${C});way[barrier=toll_booth](around:${rad},${C});node[highway=toll_gantry](around:${rad},${C}););out center tags;`;
+  let d=null,err;
+  for(const u of ['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter']){
+    try{d=await req(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)},60000);break}catch(e){err=e}
+  }
+  if(!d)throw err;
+  /* praças mapeadas em cada pista viram uma só (agrupa num raio de 1,5 km) */
+  const out=[];
+  for(const el of d.elements||[]){
+    const p={lat:el.lat??el.center?.lat,lon:el.lon??el.center?.lon,name:el.tags?.name||el.tags?.operator||(el.tags?.highway==='toll_gantry'?'Pórtico free flow':'Praça sem nome no mapa')};
+    if(p.lat==null)continue;
+    if(!out.some(o=>distM(o,p)<1500))out.push(p);
+  }
+  /* ordena pela posição ao longo da rota */
+  const idx=p=>{let bi=0,bd=1e18;for(let i=0;i<line.length;i+=5){const d=distM(p,{lon:line[i][0],lat:line[i][1]});if(d<bd){bd=d;bi=i}}return bi};
+  return out.map(p=>({...p,k:idx(p)})).sort((a,b)=>a.k-b.k).map(p=>p.name);
+}
+function applyToll(i,booths){
+  const t=S.trips[i],tar=num(S.tarifa),v=booths.length*EIXOS*tar;
+  t.booths=booths;t.ped=fmtIn(v);
+  t.pedInfo=booths.length?`Estimado: ${booths.length} ${booths.length>1?'praças':'praça'} × ${EIXOS} eixos × ${R(tar)} = ${R(v)}.`:'Nenhuma praça de pedágio encontrada na rota.';
+  const inp=card(i)?.querySelector('[data-k=ped]');if(inp)inp.value=t.ped;
+  setPinfo(i);calc();
+}
+async function estimateToll(i,btn,line){
+  const t=S.trips[i];
+  if(!t.a||!t.b){t.pedInfo='';setPinfo(i);setMsg(i,'Calcule a rota por localização ou cidade para estimar o pedágio.','err');return}
+  btn&&(btn.disabled=true);
+  const info=card(i)?.querySelector('[data-o=pinfo]');if(info)info.textContent='Procurando praças de pedágio na rota…';
+  try{
+    if(!line)line=(await route(t.a,t.b,true)).line;
+    applyToll(i,await tollBooths(line));
+  }catch(e){
+    t.pedInfo='';setPinfo(i);
+    if(info)info.textContent='Não foi possível estimar o pedágio agora. Digite o valor manualmente.';
+  }finally{btn&&(btn.disabled=false)}
+}
+async function doRoute(i,btn){
+  const t=S.trips[i];
+  const qa=t.mode==='loc'?{q:t.locA.trim()}:{q:t.cA.trim()?`${t.cA.trim()}, ${t.uA}, Brasil`:'',x:'&featuretype=city'};
+  const qb=t.mode==='loc'?{q:t.locB.trim()}:{q:t.cB.trim()?`${t.cB.trim()}, ${t.uB}, Brasil`:'',x:'&featuretype=city'};
+  if(!qa.q||!qb.q){setMsg(i,'Preencha os dois pontos.','err');return}
+  btn.disabled=true;btn.textContent='Calculando…';setMsg(i,'Buscando localização e rota por estrada…','inf');
+  let line=null;
+  try{
+    const a=await geocode(qa.q,qa.x),b=await geocode(qb.q,qb.x),r=await route(a,b,true);
+    t.a={lat:a.lat,lon:a.lon};t.b={lat:b.lat,lon:b.lon};
+    t.rkm=Math.round(r.km*10)/10;t.km=String(t.rkm).replace('.',',');line=r.line;
+    const nm=s=>s.split(',').slice(0,2).join(',');
+    setMsg(i,`Rota por estrada: ${n1.format(t.rkm)} km (${nm(a.name)} → ${nm(b.name)}).`,'okm');
+    calc();
+  }catch(e){
+    if(e.message==='notfound')setMsg(i,`Não encontrei "${e.q}". Confira o texto ou use coordenadas.`,'err');
+    else{
+      t.rkm=0;t.mode='man';msgs[i]={t:'Não foi possível calcular a rota agora (sem internet, serviço fora do ar ou bloqueado neste navegador). Digite o km manualmente.',c:'err'};
+      render();card(i).querySelector('[data-k=km]').focus();
+    }
+    return;
+  }finally{btn.disabled=false;btn.textContent='Calcular rota e pedágio'}
+  await estimateToll(i,null,line);
+}
+async function doVazio(i,btn){
+  const p=S.trips[i-1],t=S.trips[i];
+  if(!p.b||!t.a){setMsg(i,`Calcule antes a rota da viagem ${i} e desta viagem (por localização ou cidade), ou digite o km vazio.`,'err');return}
+  btn.disabled=true;
+  try{const r=await route(p.b,t.a,false);t.vazio=fmtIn(Math.round(r.km));card(i).querySelector('[data-k=vazio]').value=t.vazio;setMsg(i,`Deslocamento vazio: ${n1.format(Math.round(r.km))} km.`,'okm');calc()}
+  catch(e){setMsg(i,'Não foi possível calcular o trecho vazio. Digite o km manualmente.','err')}
+  finally{btn.disabled=false}
+}
+
+/* ---- eventos ---- */
+const T=$('trips');
+function onField(e){
+  const el=e.target,k=el.dataset.k,c=el.closest('[data-i]');if(!k||!c)return;
+  const i=+c.dataset.i,t=S.trips[i];t[k]=el.value;
+  if(['locA','locB','cA','cB','uA','uB'].includes(k)){t.rkm=0;t.a=t.b=null;setMsg(i,'','')}
+  if(k==='km'&&t.mode==='man'){t.a=t.b=null}
+  if(k==='ped'){t.pedInfo=t.ped?'Valor digitado.':'';t.booths=[];setPinfo(i)}
+  calc();
+}
+T.addEventListener('input',onField);
+T.addEventListener('change',e=>{if(e.target.tagName==='SELECT')onField(e)});
+T.addEventListener('keydown',e=>{
+  if(e.key!=='Enter')return;const k=e.target.dataset.k;
+  if(['locA','locB','cA','cB'].includes(k))e.target.closest('[data-i]').querySelector('.pane:not([hidden]) [data-act=route]')?.click();
+});
+T.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const i=+b.closest('[data-i]').dataset.i,t=S.trips[i],a=b.dataset.act;
+  if(a==='mode'){t.mode=b.dataset.m;msgs[i]=null;render()}
+  else if(a==='rm'){S.trips.splice(i,1);msgs.splice(i,1);render()}
+  else if(a==='route')doRoute(i,b);
+  else if(a==='toll')estimateToll(i,b,null);
+  else if(a==='vazio')doVazio(i,b);
+});
+$('add').addEventListener('click',()=>{
+  if(S.trips.length>=MAXV)return;
+  const p=S.trips[S.trips.length-1],n=newTrip();
+  n.mode=p.mode==='man'?'man':p.mode;n.uA=p.uB;n.uB=p.uA;
+  if(p.mode==='cid'){n.cA='';n.cB=''}
+  S.trips.push(n);render();
+  const c=card(S.trips.length-1);c.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+  c.querySelector('[data-k=vazio]')?.focus({preventScroll:true});
+});
+$('diesel').value=S.diesel;$('tarifa').value=S.tarifa;
+$('diesel').addEventListener('input',()=>{S.diesel=$('diesel').value;calc()});
+$('tarifa').addEventListener('input',()=>{
+  S.tarifa=$('tarifa').value;
+  /* reaplica a nova tarifa nos pedágios estimados automaticamente */
+  S.trips.forEach((t,i)=>{if(t.pedInfo.startsWith('Estimado'))applyToll(i,t.booths)});
+  calc();
+});
+function setCons(c){S.cons=c;for(const b of $('cons').children)b.setAttribute('aria-pressed',String(parseFloat(b.dataset.c)===c))}
+$('cons').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setCons(parseFloat(b.dataset.c));calc()});
+$('bar').addEventListener('click',()=>$('res').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
+
+setCons(S.cons===2||S.cons===2.0?2.0:1.8);
+render();
+}
+</script>
+</body>
+</html>
