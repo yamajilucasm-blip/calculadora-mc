@@ -8,6 +8,9 @@
 <meta name="claude:search" content="Calculadora de margem de contribuição para frete de caminhão graneleiro de 9 eixos com 48 toneladas, com frete casado de até 4 viagens. O usuário informa preço por tonelada, distância por km, endereço ou cidade, diesel, consumo e pedágio estimado pela rota, e recebe faturamento, custos, MC em reais e porcentagem e um veredito colorido de aceitar ou recusar. Interface de painel em cinza aço, pensada para celular.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
@@ -43,6 +46,12 @@ select{appearance:none;background:var(--field);border:2px solid var(--line);bord
 select:focus{border-color:var(--ink)}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--field);border:2px solid var(--line);border-radius:12px;padding:4px}
 .seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.seg.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:430px){.seg.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pane select{min-height:52px;text-align:start;padding:0 12px;font-weight:600}
+.pinfo li span{white-space:nowrap}
+#net{display:none;background:#59636c;color:#fff;font-size:14px;text-align:center;padding:6px 12px}
+#net.show{display:block}
 .seg button{font:600 15px Inter,sans-serif;min-height:44px;border:0;border-radius:8px;background:transparent;color:var(--ink);cursor:pointer;padding:4px 6px}
 .seg button[aria-pressed=true]{background:var(--sel);color:var(--selink)}
 button:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
@@ -80,7 +89,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-o
 .ln{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:11px 0;border-bottom:1px solid var(--line)}
 .ln div{font-weight:600}
 .ln small{display:block;font-weight:400;color:var(--mute);font-size:13px}
-.ln .num{font-weight:700;font-size:18px;white-space:nowrap;text-align:end}
+.ln .num{font-weight:700;font-size:18px;white-space:nowrap;text-align:end;flex:none}
 .ln.minus .num::before{content:"− ";color:var(--mute)}
 .ln.tot{border-bottom:0;border-top:3px solid var(--ink);margin-top:2px}
 .ln.tot div,.ln.tot .num{font-size:21px;font-weight:800}
@@ -107,6 +116,7 @@ footer a{color:inherit}
 </style>
 </head>
 <body>
+<div id="net" role="status">Sem internet · cálculos e rotas salvas funcionam normalmente</div>
 <header><div class="in">
   <h1>Calculadora de MC</h1>
   <p>Frete graneleiro · <b>9 eixos</b> · <b>48 t</b> de carga</p>
@@ -138,7 +148,7 @@ footer a{color:inherit}
     <div class="f">
       <label for="tarifa">Tarifa média de pedágio por eixo</label>
       <div class="box"><span>R$</span><input class="n" id="tarifa" inputmode="decimal" autocomplete="off" placeholder="10,00"><span>/ eixo</span></div>
-      <div class="hint">Usada na estimativa automática: praças na rota × 9 eixos × tarifa. Ajuste pela média das praças que você costuma pagar.</div>
+      <div class="hint">A estimativa automática usa a tarifa oficial por eixo de cada praça, quando ela está no mapa. Esta tarifa média só entra nas praças sem tarifa cadastrada.</div>
     </div>
   </section>
 </div>
@@ -192,12 +202,17 @@ function num(s){
   if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');
   const v=parseFloat(s);return isFinite(v)&&v>0?v:0;
 }
-const newTrip=()=>({preco:'',mode:'man',km:'',locA:'',locB:'',cA:'',uA:'MT',cB:'',uB:'SP',rkm:0,a:null,b:null,ped:'0',pedInfo:'',booths:[],vazio:''});
+const newTrip=()=>({preco:'',mode:'man',pre:'',km:'',locA:'',locB:'',cA:'',uA:'MT',cB:'',uB:'SP',rkm:0,a:null,b:null,ped:'0',pedInfo:'',booths:[],vazio:''});
 
 /* ---- estado salvo ---- */
 let S={diesel:'',cons:1.8,tarifa:'10,00',trips:[newTrip()]};
 try{const j=JSON.parse(localStorage.getItem('mc9_state')||'null');
   if(j&&Array.isArray(j.trips)&&j.trips.length){S={...S,...j};S.trips=j.trips.slice(0,MAXV).map(t=>({...newTrip(),...t}))}}catch(e){}
+for(const t of S.trips)if(t.src==null)t.src=t.rkm?t.mode:'';
+for(const t of S.trips)t.booths=(t.booths||[]).map(b=>typeof b==='string'?{name:b,v:null}:b);
+/* rotas salvas: km e praças (tarifa por eixo do OpenStreetMap) calculados em dez/2026 */
+const PRE={"P":{"LUC":{"n":"Lucas do Rio Verde/MT","lat":-13.05,"lon":-55.9108},"SIN":{"n":"Sinop/MT","lat":-11.8577,"lon":-55.4968},"SOR":{"n":"Sorriso/MT","lat":-12.5445,"lon":-55.7234},"ROO":{"n":"Rondonópolis/MT","lat":-16.4604,"lon":-54.6397},"MIR":{"n":"Miritituba/PA","lat":-4.2929,"lon":-55.9605}},"routes":[{"id":"LUC-ROO","a":"LUC","b":"ROO","via":"","km":549,"booths":[{"name":"Lucas do Rio Verde (Nova Rota do Oeste)","v":7.1},{"name":"Nova Mutum (Nova Rota do Oeste)","v":5.4},{"name":"Diamantino (Nova Rota do Oeste)","v":6.7},{"name":"Santo Antonio do Leverger (Nova Rota do Oeste)","v":6},{"name":"Campo Verde (Nova Rota do Oeste)","v":6},{"name":"Rondonópolis (Nova Rota do Oeste)","v":7.5}]},{"id":"LUC-MIR","a":"LUC","b":"MIR","via":"","km":1112.9,"booths":[{"name":"Sorriso (Nova Rota do Oeste)","v":10.4},{"name":"Cláudia Norte (Via Brasil)","v":10.8},{"name":"Guarantã do Norte (Via Brasil)","v":10.78},{"name":"Trairão (Via Brasil)","v":10.8}]},{"id":"SIN-MIR","a":"SIN","b":"MIR","via":"","km":968.5,"booths":[{"name":"Cláudia Norte (Via Brasil)","v":10.8},{"name":"Guarantã do Norte (Via Brasil)","v":10.78},{"name":"Trairão (Via Brasil)","v":10.8}]},{"id":"SIN-ROO163","a":"SIN","b":"ROO","via":"pela BR-163","km":694.6,"booths":[{"name":"Sorriso (Nova Rota do Oeste)","v":10.4},{"name":"Lucas do Rio Verde (Nova Rota do Oeste)","v":7.1},{"name":"Nova Mutum (Nova Rota do Oeste)","v":5.4},{"name":"Diamantino (Nova Rota do Oeste)","v":6.7},{"name":"Santo Antonio do Leverger (Nova Rota do Oeste)","v":6},{"name":"Campo Verde (Nova Rota do Oeste)","v":6},{"name":"Rondonópolis (Nova Rota do Oeste)","v":7.5}]},{"id":"SIN-ROO","a":"SIN","b":"ROO","via":"pela MT-242/MT-140","km":653.3,"booths":[{"name":"Sorriso (Nova Rota do Oeste)","v":10.4},{"name":"Nova Ubiratã (Intervias)","v":14.7},{"name":"Rondonópolis (Nova Rota do Oeste)","v":7.5}]},{"id":"SOR-ROO","a":"SOR","b":"ROO","via":"","km":611.6,"booths":[{"name":"Lucas do Rio Verde (Nova Rota do Oeste)","v":7.1},{"name":"Nova Mutum (Nova Rota do Oeste)","v":5.4},{"name":"Diamantino (Nova Rota do Oeste)","v":6.7},{"name":"Santo Antonio do Leverger (Nova Rota do Oeste)","v":6},{"name":"Campo Verde (Nova Rota do Oeste)","v":6},{"name":"Rondonópolis (Nova Rota do Oeste)","v":7.5}]},{"id":"SOR-MIR","a":"SOR","b":"MIR","via":"","km":1052,"booths":[{"name":"Sorriso (Nova Rota do Oeste)","v":10.4},{"name":"Cláudia Norte (Via Brasil)","v":10.8},{"name":"Guarantã do Norte (Via Brasil)","v":10.78},{"name":"Trairão (Via Brasil)","v":10.8}]}],"ids":["LUC","SIN","SOR","ROO","MIR"],"dist":[[0,145,64,549,1113],[145,0,84,653,969],[64,85,0,612,1052],[546,654,572,0,1621],[1113,968,1052,1621,0]]};
+const preLabel=r=>`${PRE.P[r.a].n.replace('/MT','')} → ${PRE.P[r.b].n}${r.via?' ('+r.via+')':''}`;
 const save=()=>{try{localStorage.setItem('mc9_state',JSON.stringify(S))}catch(e){}};
 const msgs=[];
 
@@ -218,8 +233,12 @@ function tripHTML(t,i){
   </div>
   <div class="f">
     <span class="lb" id="lbk${i}">Distância (km a rodar)</span>
-    <div class="seg" role="group" aria-labelledby="lbk${i}">
-      ${[['man','Manual'],['loc','Localização'],['cid','Cidade']].map(([m,l])=>`<button type="button" data-act="mode" data-m="${m}" aria-pressed="${t.mode===m}">${l}</button>`).join('')}
+    <div class="seg four" role="group" aria-labelledby="lbk${i}">
+      ${[['pre','Salvas'],['man','Manual'],['loc','Localização'],['cid','Cidade']].map(([m,l])=>`<button type="button" data-act="mode" data-m="${m}" aria-pressed="${t.mode===m}">${l}</button>`).join('')}
+    </div>
+    <div class="pane" ${t.mode==='pre'?'':'hidden'}>
+      <select data-k="pre" aria-label="Rota salva"><option value="">Escolha a rota…</option>${PRE.routes.map(r=>`<option value="${r.id}"${t.pre===r.id?' selected':''}>${esc(preLabel(r))} · ${n1.format(r.km)} km</option>`).join('')}</select>
+      <div class="hint">Km e pedágio já guardados no app: funcionam sem internet.</div>
     </div>
     <div class="pane" ${t.mode==='man'?'':'hidden'}>
       <div class="box"><input class="n" id="km${i}" data-k="km" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Quilômetros rodados" value="${esc(t.km)}"><span>km</span></div>
@@ -246,8 +265,8 @@ function tripHTML(t,i){
 </section>`;
 }
 function pinfoHTML(t){
-  if(!t.pedInfo)return t.mode==='man'?'Para estimar o pedágio automaticamente, calcule a rota por localização ou cidade.':'';
-  const list=t.booths&&t.booths.length?`<details><summary>Ver praças encontradas (${t.booths.length})</summary><ul>${t.booths.map(b=>`<li>${esc(b)}</li>`).join('')}</ul></details>`:'';
+  if(!t.pedInfo)return t.mode==='man'?'Para preencher o pedágio automaticamente, use uma rota salva ou calcule a rota por localização ou cidade.':'';
+  const list=t.booths&&t.booths.length?`<details><summary>Ver praças (${t.booths.length})</summary><ul>${t.booths.map(b=>`<li>${esc(b.name)} — ${b.v!=null?`<span>${R(b.v)}/eixo</span> · <span>${R(b.v*EIXOS)}</span>`:'sem tarifa no mapa, usa a média'}</li>`).join('')}</ul></details>`:'';
   return esc(t.pedInfo)+list;
 }
 function render(){
@@ -262,7 +281,15 @@ function setMsg(i,t,c){msgs[i]={t,c};const e=card(i)?.querySelector('.msg');if(e
 function setPinfo(i){const e=card(i)?.querySelector('[data-o=pinfo]');if(e)e.innerHTML=pinfoHTML(S.trips[i])}
 
 /* ---- cálculo ---- */
-const kmOf=t=>t.mode==='man'?num(t.km):t.rkm;
+const kmOf=t=>t.mode==='man'?num(t.km):t.src===t.mode?t.rkm:0;
+const ends=t=>t.mode!=='man'&&t.src===t.mode&&t.a&&t.b?t:null;
+function applyPreset(i){
+  const t=S.trips[i],r=PRE.routes.find(r=>r.id===t.pre);
+  if(!r){t.rkm=0;t.src='';setMsg(i,'','');calc();return}
+  t.rkm=r.km;t.src='pre';t.a={lat:PRE.P[r.a].lat,lon:PRE.P[r.a].lon};t.b={lat:PRE.P[r.b].lat,lon:PRE.P[r.b].lon};t.km=fmtIn(r.km);
+  setMsg(i,`Rota salva: ${preLabel(r)} · ${n1.format(r.km)} km.`,'okm');
+  applyToll(i,r.booths);
+}
 function verdict(p){return p>40?['g','FRETE IDEAL — ACEITAR','Margem acima de 40%']:p>=30?['y','FRETE OK — ACEITAR COM RESSALVA','Margem entre 30% e 40%']:['r','FRETE RUIM — NÃO ACEITAR','Margem abaixo de 30%']}
 function calc(){
   const diesel=num(S.diesel), cons=S.cons;
@@ -361,31 +388,38 @@ async function tollBooths(line){
   const C=s.map(([lo,la])=>la.toFixed(5)+','+lo.toFixed(5)).join(','),rad=Math.round(60+tol);
   const q=`[out:json][timeout:90];(node[barrier=toll_booth](around:${rad},${C});way[barrier=toll_booth](around:${rad},${C});node[highway=toll_gantry](around:${rad},${C}););out center tags;`;
   let d=null,err;
-  for(const u of ['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter']){
+  for(const u of ['https://overpass-api.de/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter']){
     try{d=await req(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)},60000);break}catch(e){err=e}
   }
   if(!d)throw err;
   /* praças mapeadas em cada pista viram uma só (agrupa num raio de 1,5 km) */
   const out=[];
   for(const el of d.elements||[]){
-    const p={lat:el.lat??el.center?.lat,lon:el.lon??el.center?.lon,name:el.tags?.name||el.tags?.operator||(el.tags?.highway==='toll_gantry'?'Pórtico free flow':'Praça sem nome no mapa')};
+    const g=el.tags||{},m=(g.charge||'').match(/([\d.]+)\s*BRL\/hgv\/axle/);
+    const p={lat:el.lat??el.center?.lat,lon:el.lon??el.center?.lon,v:m?+m[1]:null,tagged:!!(g.name||g.note||g.operator||g.charge),
+      name:(g.name||(g.note||'').replace(/\s*-?\s*\d+$/,'')||(g.highway==='toll_gantry'?'Pórtico free flow':'Praça sem nome no mapa'))+(g.operator?` (${g.operator})`:'')};
     if(p.lat==null)continue;
     if(!out.some(o=>distM(o,p)<1500))out.push(p);
   }
+  /* praça sem nenhum dado perto de outra cadastrada costuma ser a mesma desenhada duas vezes */
+  for(let j=out.length-1;j>=0;j--)if(!out[j].tagged&&out.some(o=>o.tagged&&distM(o,out[j])<10000))out.splice(j,1);
   /* ordena pela posição ao longo da rota */
   const idx=p=>{let bi=0,bd=1e18;for(let i=0;i<line.length;i+=5){const d=distM(p,{lon:line[i][0],lat:line[i][1]});if(d<bd){bd=d;bi=i}}return bi};
-  return out.map(p=>({...p,k:idx(p)})).sort((a,b)=>a.k-b.k).map(p=>p.name);
+  return out.map(p=>({...p,k:idx(p)})).sort((a,b)=>a.k-b.k).map(p=>({name:p.name,v:p.v}));
 }
 function applyToll(i,booths){
-  const t=S.trips[i],tar=num(S.tarifa),v=booths.length*EIXOS*tar;
+  const t=S.trips[i],tar=num(S.tarifa);
+  let known=0,unk=0;for(const b of booths){if(b.v!=null)known+=b.v;else unk++}
+  const v=(known+unk*tar)*EIXOS,n=booths.length;
   t.booths=booths;t.ped=fmtIn(v);
-  t.pedInfo=booths.length?`Estimado: ${booths.length} ${booths.length>1?'praças':'praça'} × ${EIXOS} eixos × ${R(tar)} = ${R(v)}.`:'Nenhuma praça de pedágio encontrada na rota.';
+  t.pedInfo=n?`Estimado: ${n} ${n>1?'praças':'praça'} · ${R(known+unk*tar)} por eixo${unk?` (${unk} sem tarifa no mapa, a ${R(tar)})`:''} × ${EIXOS} eixos = ${R(v)}.`:'Nenhuma praça de pedágio encontrada na rota.';
   const inp=card(i)?.querySelector('[data-k=ped]');if(inp)inp.value=t.ped;
   setPinfo(i);calc();
 }
 async function estimateToll(i,btn,line){
   const t=S.trips[i];
-  if(!t.a||!t.b){t.pedInfo='';setPinfo(i);setMsg(i,'Calcule a rota por localização ou cidade para estimar o pedágio.','err');return}
+  if(t.mode==='pre'&&t.src==='pre'){applyPreset(i);return}
+  if(!ends(t)){t.pedInfo='';setPinfo(i);setMsg(i,'Escolha uma rota salva ou calcule a rota por localização ou cidade para estimar o pedágio.','err');return}
   btn&&(btn.disabled=true);
   const info=card(i)?.querySelector('[data-o=pinfo]');if(info)info.textContent='Procurando praças de pedágio na rota…';
   try{
@@ -406,14 +440,14 @@ async function doRoute(i,btn){
   try{
     const a=await geocode(qa.q,qa.x),b=await geocode(qb.q,qb.x),r=await route(a,b,true);
     t.a={lat:a.lat,lon:a.lon};t.b={lat:b.lat,lon:b.lon};
-    t.rkm=Math.round(r.km*10)/10;t.km=String(t.rkm).replace('.',',');line=r.line;
+    t.rkm=Math.round(r.km*10)/10;t.src=t.mode;t.km=String(t.rkm).replace('.',',');line=r.line;
     const nm=s=>s.split(',').slice(0,2).join(',');
     setMsg(i,`Rota por estrada: ${n1.format(t.rkm)} km (${nm(a.name)} → ${nm(b.name)}).`,'okm');
     calc();
   }catch(e){
     if(e.message==='notfound')setMsg(i,`Não encontrei "${e.q}". Confira o texto ou use coordenadas.`,'err');
     else{
-      t.rkm=0;t.mode='man';msgs[i]={t:'Não foi possível calcular a rota agora (sem internet, serviço fora do ar ou bloqueado neste navegador). Digite o km manualmente.',c:'err'};
+      t.rkm=0;t.mode='man';msgs[i]={t:navigator.onLine===false?'Sem internet: use uma rota salva ou digite o km manualmente.':'Não foi possível calcular a rota agora (serviço fora do ar ou bloqueado neste navegador). Digite o km manualmente.',c:'err'};
       render();card(i).querySelector('[data-k=km]').focus();
     }
     return;
@@ -421,8 +455,14 @@ async function doRoute(i,btn){
   await estimateToll(i,null,line);
 }
 async function doVazio(i,btn){
-  const p=S.trips[i-1],t=S.trips[i];
-  if(!p.b||!t.a){setMsg(i,`Calcule antes a rota da viagem ${i} e desta viagem (por localização ou cidade), ou digite o km vazio.`,'err');return}
+  const p=ends(S.trips[i-1]),t=ends(S.trips[i]);
+  if(!t)return setMsg(i,'Escolha antes a rota desta viagem (salva, localização ou cidade), ou digite o km vazio.','err');
+  if(!p)return setMsg(i,`Escolha antes a rota da viagem ${i} (salva, localização ou cidade), ou digite o km vazio.`,'err');
+  /* entre cidades das rotas salvas: tabela guardada no app, funciona sem internet */
+  const near=pt=>pt?PRE.ids.findIndex(k=>distM(PRE.P[k],pt)<3000):-1;
+  const ia=near(p.b),ib=near(t.a);
+  if(ia>=0&&ib>=0){const km=ia===ib?0:PRE.dist[ia][ib];t.vazio=fmtIn(km);card(i).querySelector('[data-k=vazio]').value=t.vazio;setMsg(i,`Deslocamento vazio: ${n1.format(km)} km (${PRE.P[PRE.ids[ia]].n} → ${PRE.P[PRE.ids[ib]].n}).`,'okm');calc();return}
+  if(!p.b||!t.a){setMsg(i,`Escolha antes a rota da viagem ${i} e desta viagem (salva, localização ou cidade), ou digite o km vazio.`,'err');return}
   btn.disabled=true;
   try{const r=await route(p.b,t.a,false);t.vazio=fmtIn(Math.round(r.km));card(i).querySelector('[data-k=vazio]').value=t.vazio;setMsg(i,`Deslocamento vazio: ${n1.format(Math.round(r.km))} km.`,'okm');calc()}
   catch(e){setMsg(i,'Não foi possível calcular o trecho vazio. Digite o km manualmente.','err')}
@@ -434,7 +474,8 @@ const T=$('trips');
 function onField(e){
   const el=e.target,k=el.dataset.k,c=el.closest('[data-i]');if(!k||!c)return;
   const i=+c.dataset.i,t=S.trips[i];t[k]=el.value;
-  if(['locA','locB','cA','cB','uA','uB'].includes(k)){t.rkm=0;t.a=t.b=null;setMsg(i,'','')}
+  if(k==='pre'){applyPreset(i);return}
+  if(['locA','locB','cA','cB','uA','uB'].includes(k)){t.rkm=0;t.src='';t.a=t.b=null;setMsg(i,'','')}
   if(k==='km'&&t.mode==='man'){t.a=t.b=null}
   if(k==='ped'){t.pedInfo=t.ped?'Valor digitado.':'';t.booths=[];setPinfo(i)}
   calc();
@@ -448,7 +489,7 @@ T.addEventListener('keydown',e=>{
 T.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const i=+b.closest('[data-i]').dataset.i,t=S.trips[i],a=b.dataset.act;
-  if(a==='mode'){t.mode=b.dataset.m;msgs[i]=null;render()}
+  if(a==='mode'){t.mode=b.dataset.m;msgs[i]=null;render();if(t.mode==='pre'&&t.pre&&t.src!=='pre')applyPreset(i)}
   else if(a==='rm'){S.trips.splice(i,1);msgs.splice(i,1);render()}
   else if(a==='route')doRoute(i,b);
   else if(a==='toll')estimateToll(i,b,null);
@@ -477,6 +518,10 @@ $('bar').addEventListener('click',()=>$('res').scrollIntoView({behavior:matchMed
 
 setCons(S.cons===2||S.cons===2.0?2.0:1.8);
 render();
+/* modo offline: guarda o app no aparelho depois do primeiro acesso */
+const net=()=>$('net').classList.toggle('show',navigator.onLine===false);
+addEventListener('online',net);addEventListener('offline',net);net();
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body>
